@@ -10,7 +10,6 @@ const LoginForm: React.FC = () => {
     email: "",
     password: "",
   });
-
   const [errors, setErrors] = useState<AuthData>({
     email: "",
     password: "",

@@ -1,15 +1,25 @@
 import React from "react";
+import { Route, Routes } from "react-router-dom";
 import "./App.css";
+import { Layout } from "./components/Layout/Layout";
 import LoginForm from "./components/LoginForm/LoginForm";
-import Todolist from "./components/Todolist/Todolist";
+import MainPage from "./pages/MainPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import TaskPage from "./pages/TaskPage";
+import TasksPage from "./pages/TasksPage";
+import { AUTH_URL, MAIN_URL, TASKS_URL, TASK_URL } from "./types/paths";
 
 const App: React.FC = () => {
   return (
-    <>
-      <h1 className="Header">TODO-лист</h1>
-      <LoginForm />
-      {/* <Todolist /> */}
-    </>
+    <Routes>
+      <Route path={MAIN_URL} element={<Layout />}>
+        <Route index element={<MainPage />} />
+        <Route path={TASKS_URL} element={<TasksPage />} />
+        <Route path={TASK_URL} element={<TaskPage />} />
+      </Route>
+      <Route path={AUTH_URL} element={<LoginForm />} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   );
 };
 
