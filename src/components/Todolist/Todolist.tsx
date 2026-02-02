@@ -2,11 +2,27 @@ import { ChangeEvent, useEffect, useState } from "react";
 import { Task, tasks as tasksData } from "../../mocks/tasks";
 import TaskCard from "../TaskCard/TaskCard";
 import listing from "../../assets/listing.jpg";
+import { useSearchParams } from "react-router-dom";
+
+enum Tabs {
+  ALL = "all",
+  COMPLETED = "completed",
+  NOT_COMPLETED = "not_completed",
+}
+
+// 1 При создании компонента таб задается если есть search параметр, иначе берется самый первый таб
+// 2 useEffect добавляем в seactParam значение таба
+// 3 при нажатии на кнопку изменения фильтра, меняется queryParam
+// 4 при изменении queryParam меняется useState таба
+// 5 при изменении таба фильтруются задачи
 
 const Todolist: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [tab, setTab] = useState<number>(0);
+  const [tab, setTab] = useState<Tabs>(
+    (searchParams.get("tab_tasks") as Tabs) || Tabs.ALL
+  );
   const [createTaskData, setCreateTaskData] = useState<
     Pick<Task, "title" | "description">
   >({
@@ -17,14 +33,26 @@ const Todolist: React.FC = () => {
   useEffect(() => {
     console.log("Загружаем задачи");
     setTimeout(() => {
-      setTasks(tasksData);
+      if (tab === Tabs.ALL) setTasks(tasksData);
+      else if (tab === Tabs.NOT_COMPLETED)
+        setTasks(tasksData.filter((task) => !task.isCompleted));
+      else setTasks(tasksData.filter((task) => task.isCompleted));
       setIsLoading(false);
     }, 2000);
+    setSearchParams({
+      tab_tasks: tab,
+    });
   }, []);
 
   useEffect(() => {
-    if (tab === 0) setTasks(tasksData);
-    else if (tab === 1) setTasks(tasksData.filter((task) => !task.isCompleted));
+    console.log("SEARCH PARAMS ", searchParams.get("tab_tasks"));
+    setTab(searchParams.get("tab_tasks") as Tabs);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (tab === Tabs.ALL) setTasks(tasksData);
+    else if (tab === Tabs.NOT_COMPLETED)
+      setTasks(tasksData.filter((task) => !task.isCompleted));
     else setTasks(tasksData.filter((task) => task.isCompleted));
   }, [tab]);
 
@@ -61,16 +89,24 @@ const Todolist: React.FC = () => {
   return (
     <div>
       <div>
-        <button onClick={() => setTab(0)}>Все</button>
-        <button onClick={() => setTab(1)}>Только невыполненные</button>
-        <button onClick={() => setTab(2)}>Только выполненные</button>
+        <button onClick={() => setSearchParams({ tab_tasks: Tabs.ALL })}>
+          Все
+        </button>
+        <button
+          onClick={() => setSearchParams({ tab_tasks: Tabs.NOT_COMPLETED })}
+        >
+          Только невыполненные
+        </button>
+        <button onClick={() => setSearchParams({ tab_tasks: Tabs.COMPLETED })}>
+          Только выполненные
+        </button>
       </div>
       {/* <img src={listing}/> */}
-      <form>
+      {/* <form>
         <input type="text" name="" onChange={changeName} />
         <input type="text" name="" />
       </form>
-      <button onClick={addTask}>Добавить задачу</button>
+      <button onClick={addTask}>Добавить задачу</button> */}
       {tasks.map((task) => (
         <TaskCard
           key={task.id}
