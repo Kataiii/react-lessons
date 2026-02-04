@@ -1,5 +1,5 @@
 import { ChangeEvent, useEffect, useState } from "react";
-import { Task, tasks as tasksData } from "../../mocks/tasks";
+import { Task } from "../../mocks/tasks";
 import TaskCard from "../TaskCard/TaskCard";
 import listing from "../../assets/listing.jpg";
 import { useSearchParams } from "react-router-dom";
@@ -32,13 +32,22 @@ const Todolist: React.FC = () => {
 
   useEffect(() => {
     console.log("Загружаем задачи");
-    setTimeout(() => {
-      if (tab === Tabs.ALL) setTasks(tasksData);
-      else if (tab === Tabs.NOT_COMPLETED)
-        setTasks(tasksData.filter((task) => !task.isCompleted));
-      else setTasks(tasksData.filter((task) => task.isCompleted));
-      setIsLoading(false);
-    }, 2000);
+    fetch("https://e055eb3d585d9a27.mokky.dev/tasks", {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (tab === Tabs.ALL) setTasks(data);
+        else if (tab === Tabs.NOT_COMPLETED)
+          setTasks(data.filter((task: Task) => task.isCompleted === "false"));
+        else setTasks(data.filter((task: Task) => task.isCompleted === "true"));
+        // setTasks(data);
+        setIsLoading(false);
+      })
+      .catch((error) => console.log("Произошла ошибка ", error));
     setSearchParams({
       tab_tasks: tab,
     });
@@ -50,10 +59,28 @@ const Todolist: React.FC = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    if (tab === Tabs.ALL) setTasks(tasksData);
-    else if (tab === Tabs.NOT_COMPLETED)
-      setTasks(tasksData.filter((task) => !task.isCompleted));
-    else setTasks(tasksData.filter((task) => task.isCompleted));
+    setIsLoading(true);
+    fetch("https://e055eb3d585d9a27.mokky.dev/tasks", {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (tab === Tabs.ALL) setTasks(data);
+        else if (tab === Tabs.NOT_COMPLETED)
+          setTasks(data.filter((task: Task) => task.isCompleted === "false"));
+        else setTasks(data.filter((task: Task) => task.isCompleted === "true"));
+        // setTasks(data);
+        setIsLoading(false);
+      })
+      .catch((error) => console.log("Произошла ошибка ", error));
+    setIsLoading(false);
+    // if (tab === Tabs.ALL) setTasks(tasksData);
+    // else if (tab === Tabs.NOT_COMPLETED)
+    //   setTasks(tasksData.filter((task) => !task.isCompleted));
+    // else setTasks(tasksData.filter((task) => task.isCompleted));
   }, [tab]);
 
   const toggleTask = (id: number): void => {
@@ -62,10 +89,13 @@ const Todolist: React.FC = () => {
     console.log("Найденная задача ", task);
 
     if (task) {
+      const isComplete: "true" | "false" =
+        task.isCompleted === "true" ? "false" : "true";
+
       setTasks(
         [
           ...tasks.filter((task) => task.id !== id),
-          { ...task, isCompleted: !task.isCompleted },
+          { ...task, isCompleted: isComplete },
         ].sort((a, b) => a.id - b.id)
       );
     }
@@ -84,10 +114,61 @@ const Todolist: React.FC = () => {
     setCreateTaskData({ ...createTaskData, title: e.target.value });
   };
 
+  const clickTaskHandler = async () => {
+    try {
+      const response = await fetch(
+        "https://e055eb3d585d9a27.mokky.dev/tasks/1000",
+        {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      console.log("RESPONSE ", response);
+      const data = await response.json();
+      console.log("DATA ", data);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const addNewTask = async () => {
+    try {
+      const response = await fetch("https://e055eb3d585d9a27.mokky.dev/tasks", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: "Новая задача",
+          description:
+            "The Distributed next generation model Компьютер offers reliable performance and concerned design",
+          createdAt: "2026-07-12T17:19:28.354Z",
+          dueDate: "2026-12-26T21:40:00.526Z",
+          isCompleted: "false",
+        }),
+      });
+
+      console.log("RESPONSE ", response);
+      const data = await response.json();
+      console.log("DATA ", data);
+      setTasks([...tasks, data]);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
   if (isLoading) return <p>Идет загрузка, немного подождите...</p>;
 
   return (
     <div>
+      <button onClick={clickTaskHandler}>
+        Получить информацию о задаче в консоль
+      </button>
+      <button onClick={addNewTask}>Создать новую задачу</button>
+
       <div>
         <button onClick={() => setSearchParams({ tab_tasks: Tabs.ALL })}>
           Все
@@ -114,7 +195,7 @@ const Todolist: React.FC = () => {
           title={task.title}
           description={task.description}
           dueDate={task.dueDate}
-          isCompleted={task.isCompleted}
+          isCompleted={task.isCompleted === "true" ? true : false}
           onToogle={toggleTask}
           onDelete={deleteTask}
         />
